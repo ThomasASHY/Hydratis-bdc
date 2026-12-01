@@ -526,9 +526,6 @@
     cursor:pointer;box-shadow:0 4px 12px rgba(10,155,212,.3);text-align:center;
   }
   .offre-visual{margin:20px auto;max-width:860px;padding:0 14px;}
-  /* Visuel de la préco sans sucre (Actualités) : agrandi */
-  #offreVisualAucune{max-width:1100px;padding:0 8px;}
-  @media (min-width:1600px){#offreVisualAucune{max-width:1500px}}
   .offre-cta-wrap{margin:14px 14px 0}
   @media (min-width:1600px){
     .offre-visual{max-width:1150px}
@@ -1779,8 +1776,10 @@ const FREE_CAT = [
   ...GOURDES.map(([n,ref])=>[n,ref,'gourde','']),
   ['Flasques souples','FLAS_ACCROCHE_500','lot','de 10'],
 ];
+// Gratuit : uniquement les displays de 8 Citron, Fruits des bois, Pêche et Mangue passion ; la ligne offerte garde l'EAN du produit payant, seule la référence change (…_UG)
+const FREE_BOX = {TU_CIT_8:'BOX_CITX8_UG', TU_FDB_8:'BOX_FDBX8_UG', TU_PEC_8:'BOX_PECX8_UG', TU_20_MANGPA_8:'BOX_MANGPAX8_UG'};
 function freeRowHtml(ref, unite){
-  if(!MODE_CS) return '';
+  if(!MODE_CS || !FREE_BOX[ref]) return '';
   return `
     <div class="cs-free">
       <span class="cs-free-lbl"><span class="cs-free-tag">GRATUIT</span><small>${unite}, hors facturation</small></span>
@@ -1914,7 +1913,7 @@ const PRE_DUO = {
 };
 const PRE_SS = {
   tubeBase: T_BASE, // même prix de base que les tubes classiques
-  paliers: [ {s:9, r:18, plv:{PLV_SOL:1, PLV_COMPTOIR_20TU:1}}, {s:15, r:21, plv:{PLV_SOL:1, PLV_COMPTOIR_20TU:1}} ],
+  paliers: [ {s:9, r:18, plv:{PLV_SOL_SANS_SUCRE:1, PLV_COMPTOIR_24TU_SANS_SUCRE:1, PLV_STOP_RAYON_SANS_SUCRE:1}}, {s:15, r:21, plv:{PLV_SOL_SANS_SUCRE:1, PLV_COMPTOIR_24TU_SANS_SUCRE:1, PLV_STOP_RAYON_SANS_SUCRE:1}} ],
   note: "Disponibilité 15 janvier 2027",
   items: [ ["Sans sucre Pêche","TU_PEC_8_SANS_SUCRE","3760304104589","#f4a07a"], ["Sans sucre Fruits des bois","TU_FDB_8_SANS_SUCRE","3760304104565","#9a5aa3"], ["Sans sucre Citron","TU_CIT_8_SANS_SUCRE","3760304104572","#e8c53a"] ]
 };
@@ -1923,9 +1922,10 @@ const PRE_PMC = { duo: 16.90, ss: T_PMC };
 const preCo = (pa,pmc) => (pmc/pa).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const PRE_REFS_DUO = PRE_DUO.items.map(i=>i[1]), PRE_REFS_SS = PRE_SS.items.map(i=>i[1]);
 // PLV offertes par palier : [{ref,n,q}] (le magasin choisit de les recevoir ou non à l'envoi)
-const PRE_PLV_ORDRE = ['PLV_COMPTOIR_20TU','PLV_SOL'];
+const PRE_PLV_ORDRE = ['PLV_COMPTOIR_20TU','PLV_SOL','PLV_COMPTOIR_24TU_SANS_SUCRE','PLV_SOL_SANS_SUCRE','PLV_STOP_RAYON_SANS_SUCRE'];
+const PRE_PLV_LBL = {PLV_SOL:'PLV de sol',PLV_COMPTOIR_20TU:'présentoir de comptoir',PLV_SOL_SANS_SUCRE:'PLV de sol sans sucre',PLV_COMPTOIR_24TU_SANS_SUCRE:'présentoir de comptoir sans sucre',PLV_STOP_RAYON_SANS_SUCRE:'stop rayon sans sucre'};
 function prePlvDe(t){ return t&&t.plv ? PRE_PLV_ORDRE.filter(r=>t.plv[r]>0).map(r=>({ref:r, n:PLV_NOMS[r], q:t.plv[r]})) : []; }
-function prePlvTxt(l){ return l.map(x=>`${x.q} ${x.q>1?'PLV de sol':(x.ref==='PLV_SOL'?'PLV de sol':'présentoir de comptoir')}`).join(' + '); }
+function prePlvTxt(l){ return l.map(x=>`${x.q} ${PRE_PLV_LBL[x.ref]||x.n||'PLV'}`).join(' + '); }
 function prePlvBox(paliers, kind, hitT){
   const sig = t => JSON.stringify(t.plv||{});
   const groups = [];
@@ -2486,8 +2486,8 @@ function buildStoreDoc(plvOpRep, pos, scope, plvPre){
   const itemsTubes = tubesCmd.flatMap(t=>{
     const paid = t.q - t.off, out = [];
     if(paid>0)  out.push(mkItem(t.name, paid*8, `${plural(paid,'display')} de 8 tubes`, T_BASE, nnTubeRef, t.ref, t.ean));
-    if(t.off>0) out.push(mkItem(`${t.name} — OFFERT`, t.off*8, `${plural(t.off,'display')} offert${t.off>1?'s':''}`, T_BASE, 0, t.ref, t.ean, true));
-    if(t.g>0)   out.push(freeItem(t.name, t.g*8, `${plural(t.g,'display')} de 8 tubes offert${t.g>1?'s':''}`, T_BASE, t.ref, t.ean));
+    if(t.off>0) out.push(mkItem(`${t.name} — OFFERT`, t.off*8, `${plural(t.off,'display')} offert${t.off>1?'s':''}`, T_BASE, 0, FREE_BOX[t.ref]||t.ref, t.ean, true));
+    if(t.g>0)   out.push(freeItem(t.name, t.g*8, `${plural(t.g,'display')} de 8 tubes offert${t.g>1?'s':''}`, T_BASE, FREE_BOX[t.ref]||t.ref, t.ean));
     return out;
   });
   const itemsGourdes = GOURDES.filter(([,ref])=>(state[ref]||0)>0||fq(ref)>0)
@@ -3119,7 +3119,10 @@ const PLV_NOMS = {
   'PLV_CHEVALET_A5':'Chevalet de table A5',
   'PLV_SUPPORT_FLYER_A6':'Support flyers A6',
   'PLV_FLYER_A6':'Lot de 100 flyers A6',
-  'PLV_MACA_PEC':'Sticker macaron vitrine'
+  'PLV_MACA_PEC':'Sticker macaron vitrine',
+  'PLV_SOL_SANS_SUCRE':'PLV de sol sans sucre',
+  'PLV_COMPTOIR_24TU_SANS_SUCRE':'Présentoir de comptoir sans sucre',
+  'PLV_STOP_RAYON_SANS_SUCRE':'Stop rayon sans sucre'
 };
 // Quantité saisie à la main. La PLV de sol offerte par l'opération n'est plus ajoutée d'office :
 // le magasin dit s'il la souhaite à l'envoi de sa commande (askPlvOp) ou en validant la proposition (mode commercial).
@@ -3156,7 +3159,7 @@ function askPlvPreco(items, titre, nom, done){
   let reponse = null;
   // Un seul article avec plusieurs unités (2 PLV de sol) : un bouton par quantité ; sinon un lot « Non merci / Oui »
   const seul = items.length===1, n = seul ? items[0].q : 1;
-  const solSeul = items.every(x=>x.ref==='PLV_SOL');
+  const solSeul = items.every(x=>x.ref==='PLV_SOL'||x.ref==='PLV_SOL_SANS_SUCRE');
   const lbl = q => q===0 ? (n>1?'Aucune':'Non merci') : n===1 ? 'Oui' : q===n ? `Les ${n}` : `${q} seulement`;
   const offert = prePlvTxt(items).replace('PLV de sol','PLV de sol');
   const pl = items.reduce((a,x)=>a+x.q,0)>1;
