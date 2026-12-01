@@ -2520,10 +2520,10 @@ function buildStoreDoc(plvOpRep, pos, scope, plvPre){
   // Sport 2000 saisi comme magasin : remise de 3 % en plus des 37 % dans le document (PDF, mail, dashboard), pas sur l'écran du site
   const S2K = /sport\s*2000|\bs2k\b|\bsk2\b/i.test(nom);
   const REM_TXT = `-${Math.round(REMISE*100)} % puis -3 %`;
-  const REM_AFF = S2K ? [[`Remise ${REM_TXT}`, REMISE]] : REMISES_AFF;
+  const REM_AFF = S2K ? [...REMISES_AFF, ['Remise Sport 2000', 0.03]] : REMISES_AFF;
   const REM_LBL = REM_AFF.map(r=>r[0]);
   if(S2K){
-    const sc = it => { if(it.free) return; it.nn = round2(it.nn*0.97); it.total = round2(it.uc*it.nn); if(it.nnA!=null){ it.nnA = round2(it.nnA*0.97); it.totA = round2(it.uc*it.nnA); } it.remTxt = [REM_TXT]; };
+    const sc = it => { if(it.free) return; it.nn = round2(it.nn*0.97); it.total = round2(it.uc*it.nn); if(it.nnA!=null){ it.nnA = round2(it.nnA*0.97); it.totA = round2(it.uc*it.nnA); } };
     [itemsTubes, itemsGourdes, itemsP20, itemsFlasques, itemsDuo, itemsSS].forEach(a=>a.forEach(sc));
     const sm = a => round2(a.reduce((n,it)=>n+(it.free?0:it.total),0));
     const hT = sm(itemsTubes), hP = sm(itemsP20), hG = sm(itemsGourdes), hF = sm(itemsFlasques), hD = sm(itemsDuo), hS = sm(itemsSS);
@@ -2674,7 +2674,7 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
   const pdfTitre = PRECO_TXT ? `Précommande 2027 - ${PRECO_TXT.titre.replace(' 2027','')}` : (MODE_CS&&!CONF()) ? CS_LABELS[CS_MODE].titre : 'Bon de commande';
   const pdfNom = `${scope==='duo'?'Preco_Duo_2027':scope==='ss'?'Preco_SansSucre_2027':(MODE_CS&&!CONF())?'Proposition':'Commande'}_Hydratis_${nom}${pos?'_'+cp:''}_${dateJour}`.replace(/[^\w\-]+/g,'_')+'.pdf';
   const pdfData = {
-    titre: pdfTitre, operation: opLigne, date: dateJour, remLbl: S2K ? `Remise ${REM_TXT}` : '',
+    titre: pdfTitre, operation: opLigne, date: dateJour, s2k: S2K,
     infos: [['Point de vente',nom],['Ville',`${ville||'-'} (${cp})`],
             ...(v('c_bt49')?[['Code BT-49',v('c_bt49')]]:[]),['Contact',contactVal||'-'],['Téléphone',v('c_phone')||'-'],['Email',emailClient||'-'],...(email2Val()?[['Email en copie',email2Val()]]:[]),
             ...(v('c_notes')?[['Notes',v('c_notes')]]:[])],
@@ -3063,7 +3063,7 @@ async function buildPdfBase64(d, sh){
   // Produits : une seule remise (37 %) sur ce bon de commande
   const body = [];
   const pR = Math.round(REMISE*100);
-  const NB_COL = 7;
+  const NB_COL = d.s2k ? 8 : 7;
   d.sections.forEach(s=>{
     body.push([{content:pdfTxt(s.titre), colSpan:NB_COL, styles:{fillColor:FOND, fontStyle:'bold', textColor:ENCRE}}]);
     if(!s.items.length) body.push([{content:'(aucun)', colSpan:NB_COL, styles:{textColor:GRIS, fontStyle:'italic'}}]);
@@ -3073,7 +3073,10 @@ async function buildPdfBase64(d, sh){
         {content:pdfTxt(it.name)+(it.sous?'\n'+pdfTxt(it.sous):'')+'\nSKU '+pdfTxt(it.ref), styles:{...st}},
         {content:String(it.uc), styles:{...st}},
         {content:it.free?'-':pdfTxt(fmt(it.base)), styles:{...st}},
-         {content:it.free?'OFFERT':pdfTxt(it.remTxt?it.remTxt[0]:`-${pR} %`), styles:{...st}},
+         ...(d.s2k ? [
+           {content:it.free?'-':pdfTxt(`-${pR} %\n${fmt(it.base*(1-REMISE))}`), styles:{...st}},
+           {content:it.free?'OFFERT':pdfTxt(`-3 %\n${fmt(it.nnA??it.nn)}`), styles:{...st, textColor:[10,115,196], fontStyle:'bold'}},  // remise Sport 2000 en bleu
+         ] : [{content:it.free?'OFFERT':pdfTxt(it.remTxt?it.remTxt[0]:`-${pR} %`), styles:{...st}}]),
         {content:pdfTxt(fmt(it.nnA??it.nn)), styles:{textColor:VERT, fontStyle:'bold'}},
         {content:pdfTxt(fmt(it.totA??it.total)), styles:{fontStyle:'bold', ...st}},
         {content:'', ean:it.ean, styles:{minCellHeight:17}},
@@ -3081,11 +3084,13 @@ async function buildPdfBase64(d, sh){
     });
   });
   doc.autoTable({startY:doc.lastAutoTable.finalY+5, margin:{left:M,right:M}, rowPageBreak:'avoid',
-     head:[['Produit','UC','Prix HT / UC',(d.remLbl||`Remise -${pR} %`),'Prix HT net / UC','Total HT','Gencode']],
+     head:[d.s2k ? ['Produit','UC','Prix HT / UC',`Remise -${pR} %`,'Remise Sport 2000','Prix HT net / UC','Total HT','Gencode'] : ['Produit','UC','Prix HT / UC',`Remise -${pR} %`,'Prix HT net / UC','Total HT','Gencode']],
     body,
     styles:{fontSize:8.5, cellPadding:1.8, valign:'middle', textColor:ENCRE, lineColor:[212,225,233], lineWidth:0.1},
     headStyles:{fillColor:ENCRE, textColor:255, fontStyle:'bold', halign:'center', fontSize:8},
-    columnStyles:{1:{halign:'center',cellWidth:12},2:{halign:'right',cellWidth:19},3:{halign:'center',cellWidth:22},
+    columnStyles:d.s2k ? {1:{halign:'center',cellWidth:11},2:{halign:'right',cellWidth:17},3:{halign:'right',cellWidth:19},4:{halign:'right',cellWidth:20},
+                  5:{halign:'right',cellWidth:19},6:{halign:'right',cellWidth:20},7:{cellWidth:36}}
+      : {1:{halign:'center',cellWidth:12},2:{halign:'right',cellWidth:19},3:{halign:'center',cellWidth:22},
                   4:{halign:'right',cellWidth:21},5:{halign:'right',cellWidth:22},6:{cellWidth:38}},
     didDrawCell:data=>{
       const r = data.cell.raw;
