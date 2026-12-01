@@ -250,6 +250,7 @@
   .pre-chips a{flex:0 0 auto;border:1.5px solid var(--eau);border-radius:999px;padding:6px 13px;font-size:.76rem;font-weight:800;color:var(--eau-fonce);background:#fff;text-decoration:none;white-space:nowrap}
   .pre-chips a:active{background:var(--eau-clair)}
   #pre-card-duo,#pre-card-ss,#sec-gamme,#sec-plv{scroll-margin-top:62px}
+  .pre-fin{display:block;margin:0 0 8px;padding:6px 10px;border-radius:10px;background:#fff4d6;color:#7a4e00;font-weight:800;font-size:.8rem;text-align:center;border:1px solid #f3d27a}
   .pre-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:0 6px 10px}
   .pre-card .pre-top .pre-hd{margin:0;flex:1 1 220px;min-width:0}
   .pre-plv{flex:0 0 218px;width:218px;min-height:84px;box-sizing:border-box;margin-left:auto;background:#fff4e0;border:1.5px solid var(--or);border-radius:10px;padding:6px 10px;font-size:.7rem;color:#6b4800;line-height:1.35;max-width:100%}
@@ -735,9 +736,7 @@
     </div>
   </div>
   <div class="offre-visual" id="offreVisualAucune" style="display:none">
-    <div style="border-radius:16px;padding:44px 22px;text-align:center;background:var(--gris-clair);color:var(--gris);font-weight:600;box-shadow:var(--ombre);">
-      Aucune opération commerciale en cours actuellement.<br>Contactez votre commercial pour connaître les prochaines offres.
-    </div>
+    <div style="border-radius:16px;overflow:hidden;box-shadow:var(--ombre);margin-bottom:12px;cursor:pointer;background:#fff" onclick="goTab('commande')"><div class="pre-fin" style="margin:0;border-radius:0;border-width:0 0 1px 0">⏳ Offre valable jusqu'au 11/12/2026</div><img src="Images/PRECO_SS_LARGE.webp" alt="Préco sans sucre" style="width:100%;height:auto;display:block" onerror="this.parentNode.style.display='none'"></div>
   </div>
   <div class="offre-cta-wrap">
     <button class="offer-cta" onclick="goTab('commande')">Passer commande →</button>
@@ -815,6 +814,7 @@
     <button type="button" class="pre-close" id="pre-close-duo" hidden>▲ Réduire</button>
   </div>
   <div class="pre-card" id="pre-card-ss">
+    <div class="pre-fin">⏳ Offre valable jusqu'au 11/12/2026</div>
     <div class="pre-box" id="pre-ss-box"></div>
     <button type="button" class="pre-cta" id="pre-cta-ss" data-k="ss" aria-expanded="false"><span class="pre-cta-t">Précommande</span> <span class="pre-n" hidden></span><span class="chev">▾</span></button>
     <div class="prod-list pre-list" id="list-ss" hidden></div>
@@ -823,8 +823,8 @@
 </div>
 
 <!-- GRATUIT (remonté en tête) -->
+<div class="op-sep"></div><div class="section-title op-sec" id="sec-gamme"><span class="pic">💧</span> GAMME 2026</div>
 <div id="promoEte">
-<div class="op-sep"></div><div class="section-title op-sec"><span class="pic">💧</span> GAMME 2026</div>
 <div class="op-titre-bdc">
   <span class="otb-tag">☀️ Opération Été 2026 ☀️</span>
 </div>
@@ -1409,7 +1409,7 @@ const NOW = __previewDateParam ? new Date(__previewDateParam+'T12:00:00') : new 
 if(__previewDateParam){
   console.log('[Aperçu] Date simulée : '+NOW.toLocaleDateString('fr-FR')+' — retirez ?previewDate=... de l\'URL pour revenir à la date réelle.');
 }
-const PROMO_PERIOD = NOW <= OP_ETE_FIN ? 'ete' : (NOW <= OP_OCTOBRE_FIN ? 'octobre' : 'aucune');
+const PROMO_PERIOD = 'aucune'; // Opération Gratuité terminée : seule la préco sans sucre reste
 
 if(__previewDateParam){
   const previewBanner = document.createElement('div');
@@ -1902,7 +1902,7 @@ function updateFreeRecap(){
 // ===== PRÉCO 2027 (hors offre octobre / novembre : ne compte pas dans les paliers de l'opération) =====
 // À RENSEIGNER : références, EAN (vides = pas de code-barres dans le PDF), prix de base du sans sucre.
 const PRE_MIN = 200; // minimum HT par catégorie de préco pour la valider
-const PRE_NOTE = "Hors offre octobre / novembre : ces produits ne comptent pas dans les paliers de l'opération. Minimum de 200 € HT par catégorie de préco pour la valider.";
+const PRE_NOTE = "Offre valable jusqu'au 11/12/2026. Minimum de 200 € HT par catégorie de préco pour la valider.";
 const PRE_DUO = {
   base: 9.64, // prix HT du pack (2 tubes de 20 pastilles) avant palier, après remise 37 %, sans remise Intersport
   paliers: [ {s:40, pu:9.06, r:6, coef:'1,87', plv:{PLV_SOL:1}}, {s:80, pu:8.48, r:12, coef:'1,99', plv:{PLV_SOL:1}}, {s:120, pu:7.90, r:18, coef:'2,14', plv:{PLV_SOL:2}} ],
@@ -2513,7 +2513,7 @@ function buildStoreDoc(plvOpRep, pos, scope, plvPre){
     ...(flFree>0 ? [freeItem('Flasques souples', flFree*10, `${plural(flFree,'lot')} de 10 offert${flFree>1?'s':''}`, FLASQUE_BASE_REF, 'FLAS_ACCROCHE_500', '3760304103889')] : []),
   ];
 
-  const opLigne = PRECO_TXT ? `Précommande 2027 · hors offre octobre / novembre · ${PRECO_TXT.note}` : PROMO_PERIOD==='ete'
+  const opLigne = PRECO_TXT ? `Précommande 2027 · offre valable jusqu'au 11/12/2026 · ${PRECO_TXT.note}` : PROMO_PERIOD==='ete'
     ? "Opération Été 2026 (offre valable du 01/07/2026 au 31/08/2026)"
     : PROMO_PERIOD==='octobre'
       ? "Opération Gratuité — Hydratis (offre valable du 01/10/2026 au 30/11/2026)"
@@ -2781,8 +2781,8 @@ document.getElementById('bb_btn').addEventListener('click',async function(){
   const _hasDuo = docs.some(d=>d.preco==='duo'), _hasSs = docs.some(d=>d.preco==='ss');
   const _pc = MODE_CS&&!CONF()?'proposition':'commande';
   const precoPhrase = aPreco ? (_hasDuo&&_hasSs
-    ? `\n\n📦 Cette ${_pc} comprend deux précommandes 2027 : une Préco Duo et une Préco sans sucre. Elles sont traitées à part, hors offre octobre / novembre, avec un bon de commande PDF distinct par préco.`
-    : `\n\n📦 Cette ${_pc} comprend une précommande 2027 : ${_hasDuo?'Préco Duo':'Préco sans sucre'}. Elle est traitée à part, hors offre octobre / novembre, avec son propre bon de commande PDF.`) : '';
+    ? `\n\n📦 Cette ${_pc} comprend deux précommandes 2027 : une Préco Duo et une Préco sans sucre. Elles sont traitées à part, avec un bon de commande PDF distinct par préco.`
+    : `\n\n📦 Cette ${_pc} comprend une précommande 2027 : ${_hasDuo?'Préco Duo':'Préco sans sucre'}. Elle est traitée à part, avec son propre bon de commande PDF.`) : '';
 
   const SITES_BTOB = [['Hydratis','https://hydratis-bdc.pages.dev'],['Andros Sport','https://andros-sport.pages.dev']];
 
