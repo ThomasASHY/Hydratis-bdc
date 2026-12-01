@@ -1456,6 +1456,7 @@ function commandesPayload(docs){
       proposition:!!MODE_CS&&!CONF(),
       confirmee:CONF(),
       preco:d.preco||'',
+      s2k:!!d.s2k,
       type:CONF()?CS_TYPE:(MODE_CS?CS_MODE:''),
       commercial:d.emailCommercial||'',
       magasin:{nom:d.nom||d.name||d.magasin||info('Point de vente')||info('Raison sociale')||info('Magasin'), cp, ville, contact:info('Contact'), tel:info('Téléphone'), email:info('Email'), email2:info('Email en copie'), notes:info('Notes'), bt49:d.bt49Val||d.bt49||''},
@@ -2516,6 +2517,21 @@ function buildStoreDoc(plvOpRep, pos, scope, plvPre){
     ...(flFree>0 ? [freeItem('Flasques souples', flFree*10, `${plural(flFree,'lot')} de 10 offert${flFree>1?'s':''}`, FLASQUE_BASE_REF, 'FLAS_ACCROCHE_500', '3760304103889')] : []),
   ];
 
+  // Sport 2000 saisi comme magasin : remise de 3 % en plus des 37 % dans le document (PDF, mail, dashboard), pas sur l'écran du site
+  const S2K = /sport\s*2000|\bs2k\b|\bsk2\b/i.test(nom);
+  const REM_TXT = `-${Math.round(REMISE*100)} % puis -3 %`;
+  const REM_AFF = S2K ? [[`Remise ${REM_TXT}`, REMISE]] : REMISES_AFF;
+  const REM_LBL = REM_AFF.map(r=>r[0]);
+  if(S2K){
+    const sc = it => { if(it.free) return; it.nn = round2(it.nn*0.97); it.total = round2(it.uc*it.nn); if(it.nnA!=null){ it.nnA = round2(it.nnA*0.97); it.totA = round2(it.uc*it.nnA); } it.remTxt = [REM_TXT]; };
+    [itemsTubes, itemsGourdes, itemsP20, itemsFlasques, itemsDuo, itemsSS].forEach(a=>a.forEach(sc));
+    const sm = a => round2(a.reduce((n,it)=>n+(it.free?0:it.total),0));
+    const hT = sm(itemsTubes), hP = sm(itemsP20), hG = sm(itemsGourdes), hF = sm(itemsFlasques), hD = sm(itemsDuo), hS = sm(itemsSS);
+    if(scope==='duo'){ o.totalHT = hD; o.tva55 = round2(hD*TVA_TUBE); o.tva20 = 0; o.ttc = round2(hD+o.tva55); }
+    else if(scope==='ss'){ o.totalHT = hS; o.tva55 = round2(hS*TVA_TUBE); o.tva20 = 0; o.ttc = round2(hS+o.tva55); }
+    else { o.totalHT = round2(hT+hP+hG+hF); o.tva55 = round2((hT+hP)*TVA_TUBE); o.tva20 = round2((hG+hF)*TVA_GOURDE); o.ttc = round2(o.totalHT+o.tva55+o.tva20); }
+  }
+
   const opLigne = PRECO_TXT ? `Précommande 2027 · offre valable jusqu'au 11/12/2026 · ${PRECO_TXT.note}` : PROMO_PERIOD==='ete'
     ? "Opération Été 2026 (offre valable du 01/07/2026 au 31/08/2026)"
     : PROMO_PERIOD==='octobre'
@@ -2593,7 +2609,7 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
       s.titre,
       ...(s.avant?[s.avant]:[]),
       ...(s.items.length ? s.items.map(it=>`  • ${it.name} : ${it.qte} · `+
-        (it.free ? 'OFFERT' : `Prix HT ${fmt(it.base)} · ${it.remTxt ? it.remTxt.join(' · ') : remLbls.join(' · ')}`)+
+        (it.free ? 'OFFERT' : `Prix HT ${fmt(it.base)} · ${it.remTxt ? it.remTxt.join(' · ') : REM_LBL.join(' · ')}`)+
         ` · Prix HT net ${fmt(it.nnA??it.nn)} · Total HT ${fmt(it.totA??it.total)}`) : [`  ${s.vide}`]),
       ''
     ]),
@@ -2607,12 +2623,12 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
   ].join('\n');
 
   // Récap compact — HTML : Produit | UC | Prix HT | Remise(s) | Prix HT net / UC | Total HT
-  const NCOL = 5 + REMISES_AFF.length;
+  const NCOL = 5 + REM_AFF.length;
   const trTitre = t => `<tr><td colspan="${NCOL}" style="${TD}background:#eef3f6;font-weight:800">${escHtml(t)}</td></tr>`;
   const recapHtml =
     '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border-collapse:collapse;margin:14px 0 0">'+
     `<tr><th style="${TH}text-align:left">Produit</th><th style="${TH}text-align:center">UC</th><th style="${TH}text-align:right">Prix HT / UC</th>`+
-    remLbls.map(l=>`<th style="${TH}text-align:center">${escHtml(l)}</th>`).join('')+
+    REM_LBL.map(l=>`<th style="${TH}text-align:center">${escHtml(l)}</th>`).join('')+
     `<th style="${TH}text-align:right">Prix HT net / UC</th><th style="${TH}text-align:right">Total HT</th></tr>`+
     sections.map(s=>
       trTitre(s.titre)+
@@ -2622,7 +2638,7 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
         return `<tr><td style="${TD}${c}">${escHtml(it.name)}${it.sous?`<br><span style="font-size:12px;color:#5d7080;font-weight:400">${escHtml(it.sous)}</span>`:''}</td>`+
           `<td style="${TD}${c}text-align:center;white-space:nowrap">${it.uc}</td>`+
           `<td style="${TD}${c}text-align:right;white-space:nowrap">${it.free?'-':fmt(it.base)}</td>`+
-          (it.remTxt ? it.remTxt.slice(0,1).map(t=>`<td style="${TD}text-align:center;white-space:nowrap">${escHtml(t)}</td>`) : REMISES_AFF.map(([,r])=>`<td style="${TD}text-align:center;white-space:nowrap">${it.free?'OFFERT':remPct(r)}</td>`)).join('')+
+          (it.remTxt ? it.remTxt.slice(0,1).map(t=>`<td style="${TD}text-align:center;white-space:nowrap">${escHtml(t)}</td>`) : REM_AFF.map(([,r])=>`<td style="${TD}text-align:center;white-space:nowrap">${it.free?'OFFERT':remPct(r)}</td>`)).join('')+
           `<td style="${TD}color:#138a52;font-weight:700;text-align:right;white-space:nowrap">${fmt(it.nnA??it.nn)}</td>`+
           `<td style="${TD}${c}text-align:right;font-weight:700;white-space:nowrap">${fmt(it.totA??it.total)}</td></tr>`;
       }).join('') : `<tr><td colspan="${NCOL}" style="${TD}color:#5d7080">${s.vide}</td></tr>`)
@@ -2645,8 +2661,8 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
   // Récap simplifié (page de confirmation + mail « proposition validée ») : produit, UC, votre prix HT, total
   const recapCourt = {
     lignes: sections.filter(s=>s.items.length).flatMap(s=>[{sec:s.titre}, ...s.items.map(it=>({n:it.name, uc:it.qte, pu:fmt(it.nnA??it.nn), t:fmt(it.totA??it.total), off:!!it.free,
-      pb: it.free?'-':fmt(it.base), rms: it.remTxt || REMISES_AFF.map(([,r])=>it.free?'OFFERT':remPct(r))}))]),
-    remises: remLbls,
+      pb: it.free?'-':fmt(it.base), rms: it.remTxt || REM_AFF.map(([,r])=>it.free?'OFFERT':remPct(r))}))]),
+    remises: REM_LBL,
     plv: plvSel,
     ...(plvOp ? {plvOp} : {}),
     // Page de validation : lien « Modifier » (panier à reprendre), ou renvoi vers le commercial s'il y a des gestes commerciaux
@@ -2658,7 +2674,7 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
   const pdfTitre = PRECO_TXT ? `Précommande 2027 - ${PRECO_TXT.titre.replace(' 2027','')}` : (MODE_CS&&!CONF()) ? CS_LABELS[CS_MODE].titre : 'Bon de commande';
   const pdfNom = `${scope==='duo'?'Preco_Duo_2027':scope==='ss'?'Preco_SansSucre_2027':(MODE_CS&&!CONF())?'Proposition':'Commande'}_Hydratis_${nom}${pos?'_'+cp:''}_${dateJour}`.replace(/[^\w\-]+/g,'_')+'.pdf';
   const pdfData = {
-    titre: pdfTitre, operation: opLigne, date: dateJour,
+    titre: pdfTitre, operation: opLigne, date: dateJour, remLbl: S2K ? `Remise ${REM_TXT}` : '',
     infos: [['Point de vente',nom],['Ville',`${ville||'-'} (${cp})`],
             ...(v('c_bt49')?[['Code BT-49',v('c_bt49')]]:[]),['Contact',contactVal||'-'],['Téléphone',v('c_phone')||'-'],['Email',emailClient||'-'],...(email2Val()?[['Email en copie',email2Val()]]:[]),
             ...(v('c_notes')?[['Notes',v('c_notes')]]:[])],
@@ -2670,7 +2686,7 @@ ${v('c_bt49')?`  Code BT-49 : ${v('c_bt49')}\n`:''}`;
   };
 
   return {nom, magLbl:`${client}${cp?` (${cp})`:''}`, o, opLigne, docTitre, magTxt, contactTxt, notesTxt, enteteTxt,
-          recapTxt, recapHtml, recapCourt, mentionDoc, dateJour, emailCommercial, bt49Val:v('c_bt49'), pdfNom, pdfData, editCode:(typeof repriseCode==='function'?repriseCode():''),
+          recapTxt, recapHtml, recapCourt, s2k:S2K, mentionDoc, dateJour, emailCommercial, bt49Val:v('c_bt49'), pdfNom, pdfData, editCode:(typeof repriseCode==='function'?repriseCode():''),
           magLblDoc: PRECO_TXT ? `${PRECO_TXT.titre} · ${client}${cp?` (${cp})`:''}` : `${client}${cp?` (${cp})`:''}`, preco: scope==='std' ? '' : scope, precoTitre: PRECO_TXT ? PRECO_TXT.titre : '', storeN: pos ? pos.n : 1,
           vide: !sections.some(s=>s.items.length) && !plvSel.length};
 }
@@ -3065,7 +3081,7 @@ async function buildPdfBase64(d, sh){
     });
   });
   doc.autoTable({startY:doc.lastAutoTable.finalY+5, margin:{left:M,right:M}, rowPageBreak:'avoid',
-     head:[['Produit','UC','Prix HT / UC',`Remise -${pR} %`,'Prix HT net / UC','Total HT','Gencode']],
+     head:[['Produit','UC','Prix HT / UC',(d.remLbl||`Remise -${pR} %`),'Prix HT net / UC','Total HT','Gencode']],
     body,
     styles:{fontSize:8.5, cellPadding:1.8, valign:'middle', textColor:ENCRE, lineColor:[212,225,233], lineWidth:0.1},
     headStyles:{fillColor:ENCRE, textColor:255, fontStyle:'bold', halign:'center', fontSize:8},
