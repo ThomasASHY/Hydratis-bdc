@@ -1965,7 +1965,7 @@ function makePre(item, kind){
         <div class="prod-info">
           <div class="prod-name">${name}</div>
           <div class="prod-ref">${ref}</div>
-          <div class="prod-ean">${duo?'qté en PCB de 8 packs · pack de 2 tubes de 20 pastilles':'qté en displays de 8 tubes'}</div>
+          <div class="prod-ean">${ean?'EAN '+ean+' · ':''}${duo?'qté en PCB de 8 packs · pack de 2 tubes de 20 pastilles':'qté en displays de 8 tubes'}</div>
           <div class="prod-kpi"><span class="kpi"><b>PA</b> <span data-prepa="${ref}"></span><i>HT${duo?' / pack':' / tube'}</i></span><span class="kpi"><b>PV</b> ${fmt(duo?PRE_PMC.duo:PRE_PMC.ss)}<i>TTC</i></span><span class="kpi marge"><b>Marge</b> <span data-premarge="${ref}"></span></span></div>
         </div>
       </div>
