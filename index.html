@@ -2794,7 +2794,7 @@ document.getElementById('bb_btn').addEventListener('click',async function(){
   const emailCommercial = commerciaux[0];
   const noms = [...new Set(docs.map(d=>d.nom))].join(', ');
   const lieux = `${nb} magasins (${noms.length>90 ? noms.slice(0,88)+'…' : noms})`;
-  const objet = (MODE_CS ? `${CS_LABELS[CS_MODE].titre} Hydratis` : 'Commande Hydratis BtoB')+
+  const objet = (MODE_CS ? `${CS_LABELS[CS_MODE].titre} Hydratis BtoB` : 'Commande Hydratis BtoB')+
     ` — ${multi ? lieux : d0.magLbl} — ${dateJour}`+(aPreco ? ' (dont précommande 2027)' : '')+(lotN>1 ? ` — lot ${lotI+1}/${lotN}` : '');
   const precoNoms = [...new Set(docs.filter(d=>d.preco).map(d=>d.preco==='duo'?'Préco Duo':'Préco sans sucre'))].join(' et ');
   const _hasDuo = docs.some(d=>d.preco==='duo'), _hasSs = docs.some(d=>d.preco==='ss');
