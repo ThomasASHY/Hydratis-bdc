@@ -149,7 +149,9 @@
 
   /* ===== Préco 2027 : cartes encadrées en bleu, en tête de page ===== */
   .pre-wrap{margin:14px 12px 6px;display:grid;gap:14px}
-  .pre-card{border:2.5px solid var(--eau);border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 6px 18px rgba(10,155,212,.16)}
+  .pre-card{border:2.5px solid var(--eau);border-radius:18px;background:#fff;overflow:hidden;position:relative;box-shadow:0 6px 18px rgba(10,155,212,.16)}
+  .pre-help{position:absolute;top:8px;right:10px;z-index:3;width:28px;height:28px;border-radius:50%;background:var(--eau);color:#fff;font-weight:800;font-size:1rem;line-height:28px;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  .pre-help:active{transform:scale(.94)}
   .pre-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 14px;background:linear-gradient(135deg,var(--eau-fonce),var(--eau));color:#fff}
   .pre-ico{font-size:1.7rem;line-height:1}
   .pre-ht{flex:1;min-width:150px}
@@ -814,6 +816,7 @@
     <button type="button" class="pre-close" id="pre-close-duo" hidden>▲ Réduire</button>
   </div>
   <div class="pre-card" id="pre-card-ss">
+    <a class="pre-help" href="Ressources/Pr%C3%A9sentation%20Sans%20Sucres.pdf" target="_blank" rel="noopener" title="Voir la présentation sans sucre" aria-label="Présentation sans sucre">?</a>
     <div class="pre-fin">⏳ Offre valable jusqu'au 11/12/2026</div>
     <div class="pre-box" id="pre-ss-box"></div>
     <button type="button" class="pre-cta" id="pre-cta-ss" data-k="ss" aria-expanded="false"><span class="pre-cta-t">Précommande</span> <span class="pre-n" hidden></span><span class="chev">▾</span></button>
@@ -1276,6 +1279,11 @@
       <span class="res-ic pdf">📄</span>
       <span class="res-tx"><span class="rt-title">Plaquette commerciale</span><span class="rt-sub">Présentation de la gamme et des arguments de vente</span></span>
       
+    </a>
+
+    <a class="res-item" href="Ressources/Pr%C3%A9sentation%20Sans%20Sucres.pdf" target="_blank" rel="noopener">
+      <span class="res-ic pdf">🍃</span>
+      <span class="res-tx"><span class="rt-title">Présentation sans sucre</span><span class="rt-sub">Les produits sans sucre et leurs arguments de vente</span></span>
     </a>
 
     <a class="res-item" href="Ressources/Catalogue PLV Hydratis.pdf" target="_blank" rel="noopener">
